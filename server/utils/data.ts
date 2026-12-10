@@ -1,30 +1,7 @@
-export interface Comment {
-  id: number;
-  author: string;
-  text: string;
-  date: string;
-}
+// server/utils/data.ts
+import type { Request } from '~/types'
 
-export interface TimelineEvent {
-  id: number;
-  title: string;
-  date: string;
-  completed: boolean;
-}
-
-export interface Request {
-  id: number;
-  title: string;
-  status: 'Новая' | 'В работе' | 'Выполнена' | 'Отклонена';
-  priority: 'Низкий' | 'Средний' | 'Высокий';
-  date: string;
-  author: string;
-  description: string;
-  comments: Comment[];
-  timeline: TimelineEvent[];
-}
-
-export const mockRequests: Request[] = [
+export const allRequests: Request[] = [
   { 
     id: 1, 
     title: 'Настроить VPN для удаленщиков', 
@@ -32,7 +9,7 @@ export const mockRequests: Request[] = [
     priority: 'Высокий', 
     date: '2023-10-25', 
     author: 'Иван Петров', 
-    description: 'Нужно выдать доступ 5 новым сотрудникам. Список сотрудников прикреплен во вложении.',
+    description: 'Нужно выдать доступ 5 новым сотрудникам.',
     comments: [
       { id: 1, author: 'Анна Смирнова', text: 'Список сотрудников актуален?', date: '2023-10-25 10:30' },
       { id: 2, author: 'Иван Петров', text: 'Да, всё верно.', date: '2023-10-25 11:15' }
@@ -43,18 +20,7 @@ export const mockRequests: Request[] = [
       { id: 3, title: 'Ожидает выполнения', date: '', completed: false }
     ]
   },
-  { 
-    id: 2, 
-    title: 'Заказать канцелярию', 
-    status: 'В работе', 
-    priority: 'Низкий', 
-    date: '2023-10-24', 
-    author: 'Анна Смирнова', 
-    description: 'Бумага А4, ручки, блокноты.',
-    comments: [],
-    timeline: [{ id: 1, title: 'Заявка создана', date: '2023-10-24 14:00', completed: true }]
-  },
-  // ... остальные заявки (можешь оставить их как были, но добавь пустые массивы comments: [] и timeline: [] в конец каждой)
+  { id: 2, title: 'Заказать канцелярию', status: 'В работе', priority: 'Низкий', date: '2023-10-24', author: 'Анна Смирнова', description: 'Бумага А4, ручки, блокноты.', comments: [], timeline: [] },
   { id: 3, title: 'Починить принтер в 304 кабинете', status: 'Новая', priority: 'Средний', date: '2023-10-26', author: 'Сергей Иванов', description: 'Замяло бумагу, не можем достать.', comments: [], timeline: [] },
   { id: 4, title: 'Обновить лицензию на Figma', status: 'Выполнена', priority: 'Высокий', date: '2023-10-20', author: 'Мария К.', description: 'Оплатить тариф Professional на год.', comments: [], timeline: [] },
   { id: 5, title: 'Провести собеседование с Junior', status: 'В работе', priority: 'Средний', date: '2023-10-27', author: 'Алексей С.', description: 'Забронировать переговорку на 14:00.', comments: [], timeline: [] },
@@ -66,3 +32,4 @@ export const mockRequests: Request[] = [
   { id: 11, title: 'Оплатить интернет', status: 'Выполнена', priority: 'Высокий', date: '2023-10-19', author: 'Бухгалтерия', description: 'Счет за октябрь.', comments: [], timeline: [] },
   { id: 12, title: 'Настроить резервное копирование', status: 'В работе', priority: 'Средний', date: '2023-10-30', author: 'Артем К.', description: 'Настроить бэкапы раз в сутки.', comments: [], timeline: [] },
 ];
+

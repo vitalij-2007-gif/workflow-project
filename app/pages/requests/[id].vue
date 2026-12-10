@@ -1,50 +1,55 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { mockRequests } from '~/utils/mockData'
+import type { Request } from '~/types'
 
 const route = useRoute()
-const requestId = Number(route.params.id)
+const requestId = route.params.id
 
-// Ищем заявку по ID из URL
-const request = computed(() => mockRequests.find(r => r.id === requestId))
+const { data: request, error, pending } = await useFetch<Request>(`/api/requests/${requestId}`)
 
-// Состояние для нового комментария
 const newCommentText = ref('')
 
-// Функция добавления комментария (локально)
 const addComment = () => {
   if (!newCommentText.value.trim() || !request.value) return
   
+  if (!request.value.comments) request.value.comments = []
+  
   request.value.comments.push({
     id: Date.now(),
-    author: 'Иван Петров', // Захардкодили текущего пользователя
+    author: 'Иван Петров',
     text: newCommentText.value,
     date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   })
   
-  newCommentText.value = '' // Очищаем поле
+  newCommentText.value = ''
 }
 </script>
 
 <template>
   <div>
-    <!-- Назад к списку -->
+    <!-- Назад к списку (всегда видим) -->
     <NuxtLink to="/requests" class="inline-flex items-center text-sm text-gray-500 hover:text-indigo-600 mb-6 transition-colors">
       ← Назад к заявкам
     </NuxtLink>
 
-    <!-- Если заявка не найдена (Error State) -->
-    <div v-if="!request" class="text-center py-20 bg-red-50 rounded-xl border border-red-200">
+    <!-- 1. Состояние загрузки (Loading) -->
+    <div v-if="pending" class="text-center py-20">
+      <div class="animate-spin w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+      <p class="text-gray-500">Загрузка данных...</p>
+    </div>
+
+    <!-- 2. Состояние ошибки (Error State) -->
+    <div v-else-if="error" class="text-center py-20 bg-red-50 rounded-xl border border-red-200">
       <div class="text-5xl mb-4">🚫</div>
       <h2 class="text-xl font-bold text-red-800 mb-2">Заявка не найдена</h2>
       <p class="text-red-600">Возможно, она была удалена или вы перешли по неверной ссылке.</p>
     </div>
 
-    <!-- Если заявка найдена (Основной контент) -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- 3. Успешная загрузка (Success State) -->
+    <div v-else-if="request" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       
-      <!-- Левая колонка (Основная информация и комментарии) -->
+      <!-- Левая колонка -->
       <div class="lg:col-span-2 space-y-6">
         <!-- Карточка с описанием -->
         <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
@@ -68,7 +73,6 @@ const addComment = () => {
         <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
           <h3 class="text-lg font-bold text-gray-800 mb-4">Комментарии ({{ request.comments?.length || 0 }})</h3>
           
-          <!-- Список комментариев -->
           <div class="space-y-4 mb-6">
             <div v-if="!request.comments || request.comments.length === 0" class="text-gray-500 text-sm italic">
               Пока нет комментариев. Будьте первым!
@@ -108,7 +112,6 @@ const addComment = () => {
 
       <!-- Правая колонка (Статус и Таймлайн) -->
       <div class="space-y-6">
-        <!-- Статус и приоритет -->
         <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
           <h3 class="font-bold text-gray-800 mb-4">Детали</h3>
           <div class="space-y-4">
@@ -132,13 +135,10 @@ const addComment = () => {
           </div>
         </div>
 
-        <!-- Таймлайн -->
         <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
           <h3 class="font-bold text-gray-800 mb-4">История заявки</h3>
-          
           <div class="relative border-l border-gray-200 ml-3 space-y-6 pb-2">
             <div v-for="event in request.timeline" :key="event.id" class="ml-6">
-              <!-- Точка на линии -->
               <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full border-2 border-white" 
                     :class="event.completed ? 'bg-indigo-600' : 'bg-gray-300'">
               </span>

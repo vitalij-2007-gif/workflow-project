@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Request } from '~/utils/mockData'
+import type { Request } from '~/types'
 
 defineProps<{
   request: Request
