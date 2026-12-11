@@ -5,6 +5,12 @@ import type { Request, ApiResponse } from '~/types'
 
 const route = useRoute()
 const router = useRouter()
+const uiStore = useRequestUiStore()
+
+// Функция переключения вида
+const toggleView = () => {
+  uiStore.setViewMode(uiStore.viewMode === 'cards' ? 'table' : 'cards')
+}
 
 // 1. Берем начальные значения из URL (если есть)
 const search = ref((route.query.q as string) || '')
@@ -55,6 +61,22 @@ const resetFilters = () => {
     <!-- Шапка с поиском и сортировкой -->
     <div class="mb-6 flex flex-col gap-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <h1 class="text-2xl font-bold text-gray-800">Все заявки</h1>
+        
+        <div class="flex items-center gap-3">
+          <!-- Переключатель вида -->
+          <button @click="toggleView" class="flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-1.5 rounded-lg transition-colors text-sm font-medium shadow-sm">
+            <span v-if="uiStore.viewMode === 'cards'">Таблица 📋</span>
+            <span v-else>Карточки 🗂️</span>
+          </button>
+
+          <span class="text-sm text-gray-500">Сортировка:</span>
+          <select v-model="sortOrder" class="bg-white border border-gray-300 text-gray-700 py-1.5 px-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+            <option value="date_desc">Сначала новые</option>
+            <option value="date_asc">Сначала старые</option>
+          </select>
+        </div>
+      </div>
         <h1 class="text-2xl font-bold text-gray-800">Все заявки</h1>
         
         <div class="flex items-center gap-2">
@@ -121,13 +143,51 @@ const resetFilters = () => {
       </div>
     </div>
 
-    <!-- СПИСОК ЗАЯВОК -->
-    <div v-else-if="data && data.data.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      <RequestCard 
-        v-for="req in data.data" 
-        :key="req.id" 
-        :request="req" 
-      />
+    <!-- СПИСОК ЗАЯВОК (Карточки или Таблица) -->
+    <div v-else-if="data && data.data.length > 0">
+      
+      <!-- Вид: Карточки -->
+      <div v-if="uiStore.viewMode === 'cards'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <RequestCard v-for="req in data.data" :key="req.id" :request="req" />
+      </div>
+
+      <!-- Вид: Таблица -->
+      <div v-else class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden overflow-x-auto">
+        <table class="w-full text-left text-sm text-gray-500">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th scope="col" class="px-6 py-3">ID</th>
+              <th scope="col" class="px-6 py-3">Название</th>
+              <th scope="col" class="px-6 py-3">Статус</th>
+              <th scope="col" class="px-6 py-3">Приоритет</th>
+              <th scope="col" class="px-6 py-3">Автор</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="req in data.data" :key="req.id" class="bg-white border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors" @click="$router.push(`/requests/${req.id}`)">
+              <td class="px-6 py-4 font-medium text-gray-900">#{{ req.id }}</td>
+              <td class="px-6 py-4 font-medium text-gray-900">{{ req.title }}</td>
+              <td class="px-6 py-4">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold" 
+                  :class="{
+                    'bg-blue-100 text-blue-700': req.status === 'Новая',
+                    'bg-yellow-100 text-yellow-700': req.status === 'В работе',
+                    'bg-green-100 text-green-700': req.status === 'Выполнена',
+                    'bg-red-100 text-red-700': req.status === 'Отклонена'
+                  }">
+                  {{ req.status }}
+                </span>
+              </td>
+              <td class="px-6 py-4 font-medium" :class="{
+                'text-red-600': req.priority === 'Высокий',
+                'text-yellow-600': req.priority === 'Средний',
+                'text-green-600': req.priority === 'Низкий'
+              }">{{ req.priority }}</td>
+              <td class="px-6 py-4">{{ req.author }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- EMPTY STATE (Ничего не найдено) -->
@@ -160,5 +220,4 @@ const resetFilters = () => {
         Вперед →
       </button>
     </div>
-  </div>
 </template>
